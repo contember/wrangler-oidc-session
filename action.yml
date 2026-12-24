@@ -1,5 +1,5 @@
 name: Wrangler OIDC session
-description: Exchanges the run's GitHub OIDC token for a short-lived session at a Cloudflare API broker and points Wrangler at the broker; the post step revokes the session.
+description: Exchanges the run's GitHub OIDC token for a short-lived session at a Cloudflare API broker and points Wrangler at the broker; the post step requests the session's revocation.
 author: Contember
 inputs:
   broker-url:

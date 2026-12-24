@@ -46,7 +46,8 @@ jobs:
   deploy job alone, not to the whole workflow.
 - Set `broker-url` to a fixed origin you trust, never to a value an untrusted party can influence: it is both the
   audience of the OIDC token and the host the token is sent to.
-- Run only trusted steps after the action in that job: every later step of the job can read the session.
+- Trust every step of the deploy job and every install script it runs, before the action as well as after it: any
+  step of the job can ask GitHub for an OIDC token, and every step after the action can read the session.
 - Pin the action to a full commit SHA, as every third-party action. Each release has a tag (`v1.0.0`); the SHA it
   points at is what a workflow pins.
 - The session lives 10 minutes, so put the action right before the Wrangler steps.
@@ -67,7 +68,7 @@ The action exports to the job's later steps `CLOUDFLARE_API_TOKEN` (the broker s
   result; if the runner is lost, the post step does not run. In every case the session ends at the expiry the broker
   enforces (10 minutes); the action only checks that the broker states the expiry as a timestamp.
 - **No redirects.** Every request that carries a credential is sent with `redirect: 'manual'`; a 3xx is a failure,
-  never followed. Each request times out after 15 s and reads at most 16 KiB of the answer.
+  never followed. Each request times out after 15 s, and an answer body larger than 16 KiB is rejected.
 - **What is printed.** On success: the application, the session's expiry as the broker states it, and the API base
   URL. About Wrangler: its installed version when it is outside the broker's range, the resolved working directory
   when Wrangler is not installed there, and the path of its `package.json` when that names no version. On a refusal: a fixed message, the HTTP status, and the error `type` only when it is one
