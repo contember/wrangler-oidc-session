@@ -1,0 +1,19 @@
+{
+	"name": "wrangler-oidc-session",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"build": "bun scripts/dist.ts build",
+		"check-dist": "bun scripts/dist.ts check",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@actions/core": "3.0.1"
+	},
+	"devDependencies": {
+		"@types/bun": "1.5.0",
+		"typescript": "5.9.3"
+	}
+}

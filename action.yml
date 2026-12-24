@@ -1,0 +1,22 @@
+name: Wrangler OIDC session
+description: Exchanges the run's GitHub OIDC token for a short-lived session at a Cloudflare API broker and points Wrangler at the broker; the post step revokes the session.
+author: Contember
+inputs:
+  broker-url:
+    description: "The broker's origin, such as https://broker.example.com: https, no path, query, fragment or credentials. It is also the OIDC token's audience."
+    required: true
+  application:
+    description: The application the broker knows, as <app>@<env>.
+    required: true
+  account-id:
+    description: The Cloudflare account id, 32 lowercase hex characters.
+    required: true
+  working-directory:
+    description: The directory whose node_modules holds Wrangler.
+    required: false
+    default: .
+runs:
+  using: node24
+  main: dist/main.js
+  post: dist/post.js
+  post-if: always()
