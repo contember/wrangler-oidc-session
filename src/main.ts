@@ -31,7 +31,7 @@ export const WRANGLER_NEWEST_RECORDED: readonly [major: number, minor: number] =
 // The broker's application name: `<app>@<env>`.
 const APPLICATION = /^[a-z0-9][a-z0-9_-]{0,62}@[a-z0-9][a-z0-9_-]{0,31}$/
 const ACCOUNT_ID = /^[0-9a-f]{32}$/
-// semver.org's grammar: no leading zeros, dot-separated non-empty prerelease and build identifiers.
+// SemVer 2.0.0: no leading zeros, dot-separated non-empty prerelease and build identifiers.
 const NUMERIC = '0|[1-9]\\d*'
 const PRERELEASE_ID = `(?:${NUMERIC}|\\d*[A-Za-z-][0-9A-Za-z-]*)`
 const SEMVER = new RegExp(

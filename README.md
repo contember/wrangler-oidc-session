@@ -2,7 +2,7 @@
 
 A GitHub Action for deploy jobs that reach the Cloudflare API through a broker instead of holding a Cloudflare API
 token. It exchanges the run's GitHub OIDC token for a short-lived broker session and points Wrangler at the broker. When
-the job ends, its post step revokes the session, whether the job succeeded or not.
+the job ends, its post step asks the broker to revoke the session, whether the job succeeded or not.
 
 The broker decides what the session may do; this action only opens and closes it. Nothing in the repository that uses
 it holds a Cloudflare credential.
@@ -11,12 +11,15 @@ it holds a Cloudflare credential.
 
 ```yaml
 permissions:
-  id-token: write
   contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-24.04
+    # Only the deploy job may ask GitHub for an OIDC token.
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@<full commit sha>
         with:
@@ -39,7 +42,11 @@ jobs:
 | `account-id` | yes | The Cloudflare account id, 32 lowercase hex characters. |
 | `working-directory` | no | Where Wrangler is installed, default `.`. Run `wrangler` from the same directory. |
 
-- `id-token: write` lets the job ask GitHub for an OIDC token. Without it the action fails and says so.
+- `id-token: write` lets the job ask GitHub for an OIDC token. Without it the action fails and says so. Grant it to the
+  deploy job alone, not to the whole workflow.
+- Set `broker-url` to a fixed origin you trust, never to a value an untrusted party can influence: it is both the
+  audience of the OIDC token and the host the token is sent to.
+- Run only trusted steps after the action in that job: every later step of the job can read the session.
 - Pin the action to a full commit SHA, as every third-party action. Each release has a tag (`v1.0.0`); the SHA it
   points at is what a workflow pins.
 - The session lives 10 minutes, so put the action right before the Wrangler steps.
@@ -54,11 +61,17 @@ The action exports to the job's later steps `CLOUDFLARE_API_TOKEN` (the broker s
   runner's request token is masked before the first request, each OIDC token before it is sent.
 - **The session.** Masked as soon as it arrives, then saved in the step's state (`GITHUB_STATE`, for the post step)
   and exported as `CLOUDFLARE_API_TOKEN` (`GITHUB_ENV`), so every later step of the same job can use it until it
-  expires or is revoked. The post step sends it once, to `<broker-url>/v1/revoke`.
+  expires or is revoked. Neither the runner's request token nor an OIDC token is saved anywhere.
+- **Revocation is best effort.** The post step makes one attempt, sending the saved session to
+  `<broker-url>/v1/revoke`. If the broker cannot be reached or refuses, the step only warns and the job keeps its
+  result; if the runner is lost, the post step does not run. In every case the session ends at the expiry the broker
+  enforces (10 minutes); the action only checks that the broker states the expiry as a timestamp.
 - **No redirects.** Every request that carries a credential is sent with `redirect: 'manual'`; a 3xx is a failure,
   never followed. Each request times out after 15 s and reads at most 16 KiB of the answer.
-- **What is printed.** Fixed messages, the HTTP status, and the error `type` only when it is one of the broker's known
-  types. Nothing else from an answer body is printed, and an unexpected exception prints a fixed message, not its own.
+- **What is printed.** On success: the application, the session's expiry as the broker states it, and the API base
+  URL. About Wrangler: its installed version when it is outside the broker's range, the resolved working directory
+  when Wrangler is not installed there, and the path of its `package.json` when that names no version. On a refusal: a fixed message, the HTTP status, and the error `type` only when it is one
+  of the broker's known types. No token, no other part of an answer body, and no exception's own message is printed.
 - It never runs Wrangler: it reads the installed Wrangler's `package.json` and fails below the oldest version the
   broker serves (4.176.0). Above the newest minor the broker's call table is recorded against, it warns.
 
